@@ -71,7 +71,19 @@ The repo is configured for GitHub Pages via Actions
   can paste your own free Solana RPC endpoint in the "Advanced" section of
   the app (stored only in your browser's localStorage). Mint data is read
   with raw `getAccountInfo` and parsed locally, which public RPCs
-  rate-limit far less than `getParsedAccountInfo`.
+  rate-limit far less than `getParsedAccountInfo`. Probed 11 Dec 2026:
+  from datacenter/cloud IPs the holders query is blocked outright on every
+  free public RPC tried (publicnode, mainnet-beta, GenesysGo, BlockPI,
+  ExtrNode, Lavender Five, solana.public-rpc.com, Omniatech, Metaplex RPC)
+  — retries and endpoint rotation do not help there. A free Helius RPC
+  endpoint (free tier, no card required) pasted in Advanced restores it;
+  from a home/residential IP the public RPCs usually serve the query fine.
+- **Browser `Buffer` gotcha (fixed 11 Dec 2026):** the metadata PDA
+  derivation originally used `Buffer.from('metadata')`. `Buffer` is a Node
+  global and does not exist in browsers, so metadata silently came back
+  null ("Unknown token", −10 score) in the deployed app while Node scripts
+  worked fine. It now uses `new TextEncoder().encode('metadata')`, which
+  exists in both runtimes.
 - **Metadata program ID:** `metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s`
   (verified on-chain and against the official Metaplex package).
 - This tool only reads public on-chain data. It is not financial advice.

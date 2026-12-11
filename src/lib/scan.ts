@@ -229,7 +229,17 @@ export async function scanToken(
   const freezeAuthority = info.freezeAuthority ?? null;
   const rpcEndpoint = mintRes.endpoint;
 
-  // 2) Top holders (may fail on rate-limited public RPCs — degrade gracefully)
+  // 2) Top holders (may fail on rate-limited public RPCs — degrade gracefully).
+  // Probed 11 Dec 2026 from a datacenter IP: getTokenLargestAccounts is
+  // blocked/429 on EVERY free public RPC tried (publicnode "Request blocked",
+  // mainnet-beta 429 even after 3 retries 10s apart, GenesysGo timeout,
+  // BlockPI needs a key, ExtrNode unreachable, Lavender Five 503,
+  // solana.public-rpc.com unreachable, Omniatech timeout, Metaplex RPC
+  // timeout). The method is IP-blocked for datacenter ranges, not flaky —
+  // retries and endpoint rotation do not help here. Residential IPs
+  // (a home laptop) are usually served fine. Workaround without any code
+  // change: paste a free RPC endpoint (e.g. Helius free tier, no card) in
+  // the app's Advanced section — it is tried first via customRpc.
   let topHolders: TopHolder[] | null = null;
   let top10Pct: number | null = null;
   try {
@@ -258,7 +268,10 @@ export async function scanToken(
     const [pda] = await getProgramDerivedAddress({
       programAddress,
       seeds: [
-        Buffer.from('metadata'),
+        // NOTE: Buffer is a Node global — it does NOT exist in browsers, so
+        // the PDA derivation threw here and metadata silently came back null.
+        // TextEncoder is available in both Node and browsers.
+        new TextEncoder().encode('metadata'),
         encoder.encode(programAddress),
         encoder.encode(address(trimmed)),
       ],
